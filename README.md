@@ -66,14 +66,6 @@ Colors retain their exact values in both themes; choose readable combinations. A
 
 ## Installation
 
-Hover Bar is not listed in the community directory yet. Install the packaged plugin from [GitHub Releases](https://github.com/saltcoffee/hover-bar/releases/latest):
-
-1. Download `main.js`, `manifest.json`, and `styles.css` from the release assets.
-2. Create a `hover-bar` folder inside your vault's `.obsidian/plugins/` folder and copy the three files into it.
-3. Restart Obsidian and enable **Hover Bar** in **Settings → Community plugins**.
-
-When Hover Bar is available in the community directory:
-
 1. Open **Settings → Community plugins** in Obsidian.
 2. Select **Browse** and search for **Hover Bar**.
 3. Select **Install**, then **Enable**.

@@ -2,6 +2,12 @@
 
 Notable changes to Hover Bar, grouped by release.
 
+## 1.1.2 — 2026-12-01
+
+### Changed
+
+- Update English and Simplified Chinese README installation instructions to install Hover Bar directly from the Obsidian Community plugins directory.
+
 ## 1.1.1 — 2026-11-27
 
 ### Changed

@@ -66,14 +66,6 @@
 
 ## 安装
 
-Hover Bar 目前尚未上架社区插件市场，可从 [GitHub Releases](https://github.com/saltcoffee/hover-bar/releases/latest) 安装已打包的插件：
-
-1. 在版本附件中下载 `main.js`、`manifest.json` 和 `styles.css`。
-2. 在 vault 的 `.obsidian/plugins/` 目录下新建 `hover-bar` 文件夹，将这三个文件放入其中。
-3. 重启 Obsidian，在「设置 → 第三方插件」中启用 **Hover Bar**。
-
-上架社区插件市场后，可直接在 Obsidian 内安装：
-
 1. 打开 Obsidian「设置 → 第三方插件」。
 2. 点击「浏览」，搜索 **Hover Bar**。
 3. 点击「安装」，然后「启用」。
