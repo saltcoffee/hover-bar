@@ -45,5 +45,5 @@ export interface EditPlan {
   readonly changes: readonly EditChange[];
   readonly selection: PlanSelection;
 }
-export type FormatUnavailableReason = 'codeOnly' | 'plainOnly' | 'tooLong' | 'invalidParameter' | 'multiLineDisabled';
+export type FormatUnavailableReason = 'codeOnly' | 'plainOnly' | 'tooLong' | 'invalidParameter' | 'multiLineDisabled' | 'protectedSyntax' | 'unsafeFormat';
 export type FormatResult = { kind: 'edit'; plan: EditPlan } | { kind: 'noop' } | { kind: 'unavailable'; reason: FormatUnavailableReason };

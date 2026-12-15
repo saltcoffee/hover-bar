@@ -5,7 +5,7 @@ import { sameSelectionSession, type SelectionSnapshot } from '../src/editor/cont
 const file = { path: 'note.md' } as TFile;
 
 function snapshot(overrides: Partial<SelectionSnapshot> = {}): SelectionSnapshot {
-  return { file, path: 'note.md', revision: 1, anchor: 2, head: 6, selectionLength: 4, lines: [], ...overrides };
+  return { file, path: 'note.md', revision: 1, anchor: 2, head: 6, selectionLength: 4, multiLine: false, lines: [], ...overrides };
 }
 
 describe('selection session identity', () => {

@@ -1,6 +1,6 @@
 import { MAX_SOURCE, type EditChange, type EditPlan, type Fragment, type LocatedFragment } from '../formatting/types';
 
-export type LinkUnavailableReason = 'codeOnly' | 'plainOnly' | 'invalidText' | 'invalidTarget' | 'tooLong' | 'multiLineDisabled';
+export type LinkUnavailableReason = 'codeOnly' | 'plainOnly' | 'invalidText' | 'invalidTarget' | 'tooLong' | 'multiLineDisabled' | 'protectedSyntax' | 'invalidParameter';
 export type LinkResult = { readonly kind: 'edit'; readonly plan: EditPlan } | { readonly kind: 'unavailable'; readonly reason: LinkUnavailableReason };
 
 export function safeLinkText(value: string): boolean {

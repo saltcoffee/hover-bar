@@ -106,6 +106,12 @@ export function locateFragment(line: string, from: number, to: number): LocatedF
     }
     if (node.name === 'InlineCode') codeRanges.push({ from: node.from, to: node.to });
   } });
+  // Obsidian renders these intraword parentheses and color spans even when Lezer's delimiter
+  // flanking rules omit the emphasis/strike node. Include the whole pair so
+  // partial selections still fail the overlap check below.
+  for (const match of line.matchAll(/(?<![\\*~])(\*{1,3}|~~)(?:（[^（）*~]+）|\\?\([^()*~]+\\?\)|<span style="[^"]+">[^<>]*<\/span>)\1(?![*~])/g)) {
+    spans.push({ from: match.index, to: match.index + match[0].length, protected: false });
+  }
   for (const match of line.matchAll(/<span style="[^"]+">[^<>]*<\/span>/g)) spans.push({ from: match.index, to: match.index + match[0].length, protected: false });
   for (const expression of [/!?\[\[[^\]]*\]\]/g, /%%.*?%%/g, /(?:^|\s)#[\p{L}\p{N}_/-]+/gu, /\$[^$]+\$/g, /\b(?:[a-z][a-z\d+.-]*:\/\/|mailto:)[^\s]+/gi]) {
     for (const match of line.matchAll(expression)) {
@@ -129,6 +135,10 @@ export function locateFragment(line: string, from: number, to: number): LocatedF
   }
   if (!result) return null;
   const range = result;
+  // A wrapper parsed only in isolation must also exist in the surrounding
+  // line, otherwise selecting its body after a toggle cannot recover it.
+  if (range.fragment.marks.length && !spans.some(span =>
+    span.from === range.from + range.fragment.leading.length && span.to === range.to - range.fragment.trailing.length)) return null;
   const adjacent = (line[range.from - 1] ?? '') + (line[range.to] ?? '');
   if (/[*_~`=\\<>[\]$%]/.test(adjacent)) return null;
   for (const span of spans) {

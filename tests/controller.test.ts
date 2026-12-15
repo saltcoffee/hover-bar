@@ -60,7 +60,7 @@ function setup(start: Box = { left: 100, right: 100, top: 100, bottom: 120 }, en
   } as unknown as EditorView;
   scenario.snapshot = {
     file, path: 'test.md', revision: 0,
-    anchor: reverse ? 14 : 10, head: reverse ? 10 : 14, selectionLength: 4,
+    anchor: reverse ? 14 : 10, head: reverse ? 10 : 14, selectionLength: 4, multiLine: false,
     lines: [{ lineFrom: 0, base: 10, source: 'word', lineLength: 14, located: locateFragment('word', 0, 4)! }],
   };
   const notify = vi.fn();
@@ -631,4 +631,13 @@ describe('picker snapshot reuse and quick-link freshness', () => {
     expect(toolbar.visible).toBe(false);
     controller.destroy();
   });
+});
+
+it('does not request note metadata for a multi-line range with one editable line', async () => {
+  const { controller, collect, notify } = noteSearchSetup([]);
+  scenario.snapshot = { ...scenario.snapshot!, multiLine: true };
+  await controller['runQuickLink']();
+  expect(collect).not.toHaveBeenCalled();
+  expect(notify).toHaveBeenCalledWith('multiLineDisabled');
+  controller.destroy();
 });

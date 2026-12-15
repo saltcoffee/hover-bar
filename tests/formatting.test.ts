@@ -137,3 +137,31 @@ describe('internal links', () => {
     expect(linkPlan(locateFragment('**term**', 0, 8)!, '**term**', 'target')).toEqual({ kind: 'unavailable', reason: 'plainOnly' });
   });
 });
+
+describe('format boundaries in context', () => {
+  it.each(['foo**(bar)**baz', '甲**（bar）**乙', 'foo~~(bar)~~baz', 'foo*(bar)*baz'])('rejects a selection inside the parentheses of %s', source => {
+    const from = source.indexOf('bar');
+    expect(locateFragment(source, from, from + 3)).toBeNull();
+  });
+  it('keeps an initial equals sign literal after the opening highlight delimiter', () => {
+    expect(apply('=x', 'highlight')).toBe('===x==');
+    expect(apply('===x==', 'highlight')).toBe('=x');
+  });
+  it.each(['x=', 'x\\=', 'a==b'])('keeps literal equals signs apart from closing highlights: %s', source => {
+    const result = apply(source, 'highlight');
+    expect(result).not.toContain('===');
+    expect(parseFragment(result)).toMatchObject({ text: decodeText(source), marks: ['highlight'] });
+  });
+  it('requires a complete formatted selection and its visible body to agree in context', () => {
+    expect(locateFragment('a**!**b', 1, 6)).toBeNull();
+    expect(locateFragment('a**!**b', 3, 4)).toBeNull();
+    for (const [from, to] of [[3, 12], [5, 10]] as const) {
+      expect(locateFragment('foo**(bar)**baz', from, to)?.fragment.marks).toEqual(['bold']);
+    }
+  });
+  it('keeps punctuation and entities verbatim inside existing formatting', () => {
+    const text = 'Hello, &amp; world\\!';
+    expect(apply('**' + text + '**', 'highlight')).toBe('==**' + text + '**==');
+    expect(apply('==**' + text + '**==', 'highlight')).toBe('**' + text + '**');
+  });
+});

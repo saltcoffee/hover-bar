@@ -286,7 +286,7 @@ export class EditorController {
   private async runQuickLink(): Promise<void> {
     const snapshot = this.validate();
     if (!snapshot) return;
-    if (snapshot.lines.length > 1) { this.host.notify(this.host.t('multiLineDisabled')); return; }
+    if (snapshot.multiLine) { this.host.notify(this.host.t('multiLineDisabled')); return; }
     const text = snapshot.lines[0]!.located.fragment.text;
     // Qualification and the length lower bound are checked with the original text as target.
     const pre = linkSelection(snapshot, text);

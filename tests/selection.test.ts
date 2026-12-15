@@ -99,3 +99,20 @@ describe('multi-line selection capture', () => {
     expect((await selectionFixture(hundredOne)).capture()).toMatchObject({ kind: 'blocked', reason: { kind: 'tooManyLines' } });
   });
 });
+
+describe('block IDs', () => {
+  it.each([
+    ['正文 ^anchor', 3, 4], ['正文 ^anchor', 4, 10], ['正文 ^anchor', 0, 10],
+    ['正文 ^anchor', 7, 8], ['^anchor', 2, 4], ['- 项目 ^list-1', 6, 12],
+    ['甲\n\n^anchor', 0, 5], ['甲\t^A-2\n乙', 2, 8],
+  ] as const)('protects %s [%i,%i)', async (text, from, to) => {
+    for (const reverse of [true, false]) {
+      const fixture = await selectionFixture(text, { from, to, reverse });
+      expect(fixture.capture()).toEqual({ kind: 'blocked', reason: { kind: 'protectedSyntax' } });
+      expect(fixture.dispatches).toBe(0);
+    }
+  });
+  it.each(['a^2', 'text \\^escaped', 'text ^middle word'])('keeps ordinary carets editable: %s', async text => {
+    expect((await selectionFixture(text)).capture().kind).toBe('ready');
+  });
+});
