@@ -155,6 +155,13 @@ export class Toolbar {
     const outcome = this.actions.format(id, color);
     if (!this.visible || outcome.kind === 'closed') return;
     if (outcome.kind === 'applied' || outcome.kind === 'unchanged') {
+      if (this.panels.state.kind === 'more' && !this.visibleIds.includes(id) &&
+        (id === 'bold' || id === 'italic' || id === 'strike' || id === 'highlight')) {
+        // A pointer click can leave focus on a different menu row. Follow
+        // the chosen action if the next layout promotes it to the bar.
+        this.panels.focusAction(id);
+        return;
+      }
       if (owned) this.focusEntry(id);
       this.panels.setState({ kind: 'none' }); this.expanded();
       this.actions.resize();
@@ -216,7 +223,12 @@ export class Toolbar {
       });
       this.bar.replaceChildren(...buttons); this.layoutKey = key; changed = true;
       if (hadBarFocus && actionId) this.focusEntry(actionId);
-      else if (hadPanelFocus && actionId && ids.includes(actionId)) this.focusEntry(actionId);
+      else if (hadPanelFocus && actionId && ids.includes(actionId)) {
+        this.focusEntry(actionId);
+        if (this.panels.state.kind === 'more') {
+          this.panels.setState({ kind: 'none' }); this.expanded();
+        }
+      }
       this.roving();
     } else this.panels.setOverflow(measurement.layout.overflow);
     if (this.panels.visible) changed = this.panels.applyGeometry(measurement.panel) || changed;

@@ -3,19 +3,26 @@ import { isolateHistory } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
 import { editorInfoField } from 'obsidian';
 import { MAX_SOURCE, type EditPlan } from '../formatting/types';
-import { editableState, matchesSnapshot, type SelectionSnapshot } from './context';
+import { blockIdStart, editableState, matchesSnapshot, structuralPrefix, type SelectionSnapshot } from './context';
 
 export const ownEdit = Annotation.define<boolean>();
 
 export function checkPlanBudget(snapshot: SelectionSnapshot, plan: EditPlan):
-  { readonly kind: 'available' } | { readonly kind: 'unavailable'; readonly reason: 'tooLong' | 'invalidParameter' } {
-  if (snapshot.selectionLength > MAX_SOURCE) return { kind: 'unavailable', reason: 'tooLong' };
+  { readonly kind: 'available' } | { readonly kind: 'unavailable'; readonly reason: 'tooLong' | 'invalidParameter' | 'protectedSyntax' } {
+  if (snapshot.selectionLength > MAX_SOURCE || Math.abs(plan.selection.head - plan.selection.anchor) > MAX_SOURCE) return { kind: 'unavailable', reason: 'tooLong' };
   for (const change of plan.changes) {
     const segment = snapshot.lines[change.line];
     if (!segment) return { kind: 'unavailable', reason: 'invalidParameter' };
     if (change.insert.length > MAX_SOURCE) return { kind: 'unavailable', reason: 'tooLong' };
     if (segment.source.length > MAX_SOURCE) return { kind: 'unavailable', reason: 'tooLong' };
     if (segment.lineLength - (change.to - change.from) + change.insert.length > MAX_SOURCE) return { kind: 'unavailable', reason: 'tooLong' };
+    const id = blockIdStart(segment.source);
+    const next = segment.source.slice(0, change.from) + change.insert + segment.source.slice(change.to);
+    const nextId = blockIdStart(next);
+    const expectedId = id < 0 ? -1 : id + change.insert.length - (change.to - change.from);
+    if ((id >= 0 && change.to > id) || nextId !== expectedId || structuralPrefix(next) !== structuralPrefix(segment.source)) {
+      return { kind: 'unavailable', reason: 'protectedSyntax' };
+    }
   }
   return { kind: 'available' };
 }

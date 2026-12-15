@@ -17,6 +17,7 @@ export const zhCN: Strings = {
   multiLineUnsafe: '多行选区包含颜色、行内代码、链接、HTML 或混合格式，请缩小到普通文字。', multiLineDisabled: '多行选区不支持颜色、行内代码或双链，请在单行中使用，或改用基础格式。',
   partialApplied: '部分行已带有此格式。',
   syntaxPending: '暂时无法确认这段内容的格式，请稍后重新选择。',
+  unsafeFormat: '此操作可能改变正文或相邻格式，请缩小选区后重试。',
   protectedSyntax: '当前选区包含受保护的语法或结构标记，请只选择普通文字内容。',
   plainOnly: '此操作需要选择未设置格式的文字。', tooLong: '所选内容及格式源码超过长度限制，请缩小选区；所在行过长时请先拆分段落。',
   noSelection: '请先在 Markdown 笔记的编辑模式中选择文字。', stale: '文字或笔记已变化，请重新选择。',

@@ -19,7 +19,7 @@ function editor(reverse = false, reject = false) {
   const snapshot = (): SelectionSnapshot => {
     const doc = state.doc, selection = state.selection.main;
     const from = Math.min(selection.from, selection.to), to = Math.max(selection.from, selection.to);
-    return { file, path: file.path, revision: state.field(revisionField), anchor: selection.anchor, head: selection.head, selectionLength: to - from,
+    return { file, path: file.path, revision: state.field(revisionField), anchor: selection.anchor, head: selection.head, selectionLength: to - from, multiLine: false,
       lines: [{ lineFrom: 0, base: 0, source: doc.toString(), lineLength: doc.length, located: locateFragment(doc.toString(), from, to)! }] };
   };
   return { view, snapshot, file };
@@ -43,7 +43,7 @@ function multiEditor(reverse = false) {
       const segTo = number === end.number ? Math.min(selection.to, line.to) : line.to;
       lines.push({ lineFrom: line.from, base: line.from, source: line.text, lineLength: line.length, located: locateFragment(line.text, segFrom - line.from, segTo - line.from)! });
     }
-    return { file, path: file.path, revision: state.field(revisionField), anchor: selection.anchor, head: selection.head, selectionLength: Math.abs(selection.to - selection.from), lines };
+    return { file, path: file.path, revision: state.field(revisionField), anchor: selection.anchor, head: selection.head, multiLine: true, selectionLength: Math.abs(selection.to - selection.from), lines };
   };
   return { view, snapshot, file };
 }
@@ -63,7 +63,7 @@ describe('editor commit boundary', () => {
   it.each([false, true])('applies every multi-line change in one reversible transaction (reverse=%s)', reverse => {
     const { view, snapshot } = multiEditor(reverse);
     const before = snapshot();
-    const result = planFormat(before.lines, 'bold');
+    const result = planFormat(before.lines, 'bold', { anchor: 0, head: 8 });
     if (result.kind !== 'edit') throw Error('Expected multi-line plan');
     expect(result.plan.changes).toHaveLength(3);
     expect(applyEdit(view, before, result.plan)).toBe(true);
@@ -75,7 +75,7 @@ describe('editor commit boundary', () => {
   it('refuses out-of-order or overlapping multi-line changes', () => {
     const { view, snapshot } = multiEditor();
     const before = snapshot();
-    const result = planFormat(before.lines, 'bold');
+    const result = planFormat(before.lines, 'bold', { anchor: 0, head: 8 });
     if (result.kind !== 'edit') throw Error('Expected multi-line plan');
     const first = result.plan.changes[0]!;
     const second = result.plan.changes[1]!;

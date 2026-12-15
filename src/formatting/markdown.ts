@@ -1,17 +1,9 @@
 import { isCanonicalHex } from './colors';
+import { locateFragment } from './fragment';
 import { htmlText, markdownText } from './text';
-import { MAX_SOURCE, type EditChange, type FormatAction, type FormatResult, type Fragment, type LocatedFragment, type Mark, type PlanSelection } from './types';
+import { MAX_SOURCE, type EditChange, type FormatAction, type FormatResult, type Fragment, type LocatedFragment, type PlanSelection } from './types';
 
-export type MarkMode = 'add' | 'remove';
-
-/** Apply or remove one basic mark; returns null when the fragment is already in that state. */
-export function applyMark(fragment: Fragment, action: Mark, mode: MarkMode): Fragment | null {
-  const has = fragment.marks.includes(action);
-  if (mode === 'add' ? has : !has) return null;
-  return { ...fragment, marks: mode === 'add' ? [...fragment.marks, action] : fragment.marks.filter(mark => mark !== action) };
-}
-
-export function serialize(fragment: Fragment): { source: string; contentFrom: number; contentTo: number } {
+function serialize(fragment: Fragment): { source: string; contentFrom: number; contentTo: number } {
   let prefix = fragment.leading;
   let suffix = fragment.trailing;
   const add = (open: string, close = open) => { prefix += open; suffix = close + suffix; };
@@ -29,7 +21,7 @@ export function serialize(fragment: Fragment): { source: string; contentFrom: nu
     const style = [fragment.foreground && `color:${fragment.foreground}`, fragment.background && `background-color:${fragment.background}`].filter(Boolean).join(';');
     add(`<span style="${style}">`, '</span>');
     text = htmlText(fragment.text);
-  } else text = markdownText(fragment.text);
+  } else text = fragment.plainSource ?? markdownText(fragment.text);
   return { source: prefix + text + suffix, contentFrom: prefix.length, contentTo: prefix.length + text.length };
 }
 
@@ -37,8 +29,37 @@ function selectionFor(base: number, change: EditChange): PlanSelection {
   return { anchor: base + change.from + change.contentFrom, head: base + change.from + change.contentTo };
 }
 
+function canRecapture(source: string, located: LocatedFragment, next: Fragment, serialized: ReturnType<typeof serialize>): boolean {
+  const { from, to } = located;
+  // Whole lines of ordinary words have no competing inline delimiters. Avoid
+  // parsing each such line four more times on every toolbar refresh.
+  if (from === 0 && to === source.length && next.plainSource && /^[\p{L}\p{N}\p{M} ,.!?，。！？、；：（）]+$/u.test(next.plainSource)) return true;
+  if (serialized.source[serialized.contentTo - 1] === '=' && serialized.source.startsWith('==', serialized.contentTo)) return false;
+  const line = source.slice(0, from) + serialized.source + source.slice(to);
+  const found = locateFragment(line, from + serialized.contentFrom, from + serialized.contentTo);
+  if (!found || found.from !== from + next.leading.length || found.to !== from + serialized.source.length - next.trailing.length) return false;
+  const actual = found.fragment;
+  return !actual.code && actual.text === next.text && actual.foreground === next.foreground && actual.background === next.background &&
+    actual.marks.length === next.marks.length && next.marks.every(mark => actual.marks.includes(mark));
+}
+
 function planFor(located: LocatedFragment, source: string, next: Fragment, base: number, line: number): FormatResult {
-  const serialized = serialize(next);
+  let serialized = serialize(next);
+  // Oversized lines are rejected by the shared editor budget, including any structural prefix.
+  if ((located.fragment.marks.length || next.marks.length) && source.length - (located.to - located.from) + serialized.source.length <= MAX_SOURCE &&
+    !canRecapture(source, located, next, serialized)) {
+    if (!next.plainSource) return { kind: 'unavailable', reason: 'unsafeFormat' };
+    // Keep existing escapes and entities. Obsidian can close a highlight on
+    // the last '=' of the body even if that character is backslash-escaped.
+    const escaped = next.plainSource.replace(/\\.|[\\*_=~]/g, token => {
+      if (next.marks.includes('highlight') && token.endsWith('=')) return '&#61;';
+      return token.length === 2 ? token : '\\' + token;
+    });
+    if (escaped === next.plainSource) return { kind: 'unavailable', reason: 'unsafeFormat' };
+    serialized = serialize({ ...next, plainSource: escaped });
+    if (source.length - (located.to - located.from) + serialized.source.length > MAX_SOURCE) return { kind: 'unavailable', reason: 'tooLong' };
+    if (!canRecapture(source, located, next, serialized)) return { kind: 'unavailable', reason: 'unsafeFormat' };
+  }
   if (serialized.source.length > MAX_SOURCE) return { kind: 'unavailable', reason: 'tooLong' };
   const expected = source.slice(located.from, located.to);
   if (serialized.source === expected) return { kind: 'noop' };
@@ -53,9 +74,8 @@ export function formatFragment(located: LocatedFragment, source: string, action:
   if (original.code && action !== 'code') return { kind: 'unavailable', reason: 'codeOnly' };
   if (action === 'code' && (original.marks.length || original.foreground || original.background)) return { kind: 'unavailable', reason: 'plainOnly' };
   if (action === 'bold' || action === 'italic' || action === 'strike' || action === 'highlight') {
-    const next = applyMark(original, action, original.marks.includes(action) ? 'remove' : 'add');
-    if (!next) return { kind: 'noop' };
-    return planFor(located, source, next, base, line);
+    const marks = original.marks.includes(action) ? original.marks.filter(mark => mark !== action) : [...original.marks, action];
+    return planFor(located, source, { ...original, marks }, base, line);
   }
   if (action === 'foreground' || action === 'background') {
     if (color !== undefined && !isCanonicalHex(color)) return { kind: 'unavailable', reason: 'invalidParameter' };

@@ -18,6 +18,7 @@ export const en = {
   multiLineDisabled: 'Colors, inline code, and links are unavailable for multi-line selections. Use them on a single line, or apply basic formatting.',
   partialApplied: 'Applied to some of the selected lines.',
   syntaxPending: 'The formatting context is not available yet. Select the text again in a moment.',
+  unsafeFormat: 'This formatting may change the text or nearby formatting. Select a smaller fragment and try again.',
   protectedSyntax: 'The selection includes protected syntax or structural markers. Select ordinary text content only.',
   codeOnly: 'Inline code only supports removing its code formatting.',
   plainOnly: 'Select unformatted text for this action.', tooLong: 'The text or formatting source exceeds the length limit. Select less text, or split an overly long paragraph first.',

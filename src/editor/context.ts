@@ -18,6 +18,7 @@ export interface SelectionSnapshot {
   readonly revision: number;
   readonly anchor: number;
   readonly head: number;
+  readonly multiLine: boolean;
   readonly selectionLength: number;
   readonly lines: readonly LineSegment[];
 }
@@ -29,10 +30,22 @@ export type SelectionRejection =
   | { readonly kind: 'tooLong'; readonly stage: 'selection' | 'line' };
 export type CaptureResult = { readonly kind: 'ready'; readonly snapshot: SelectionSnapshot } | { readonly kind: 'blocked'; readonly reason: SelectionRejection };
 
+// Obsidian also emits a blockid node for a^2, although it does not index a block.
+// Check the current line, including when a host parser omits the node.
+export function blockIdStart(line: string): number {
+  if (!line.includes('^')) return -1;
+  const match = /(?:^|\s)(\^[a-zA-Z0-9-]+)$/.exec(line);
+  return match ? line.length - match[1]!.length : -1;
+}
+
 export function inspectSyntax(state: EditorState, from: number, to: number): 'clear' | 'pending' | 'protected' {
   if (!syntaxTreeAvailable(state, to)) return 'pending';
+  const line = state.doc.lineAt(from);
+  const id = blockIdStart(line.text);
+  if (id >= 0 && from < line.to && to > line.from + id) return 'protected';
   let protectedRange = false;
   syntaxTree(state).iterate({ from, to, enter(node) {
+    if (node.from >= to || node.to <= from) return;
     if (/frontmatter|yaml|codeblock|fencedcode|indentedcode|table|math|comment|hashtag|wikilink|internal-link|embed|horizontalrule|headermark/i.test(node.name)) protectedRange = true;
   } });
   return protectedRange ? 'protected' : 'clear';
@@ -73,7 +86,8 @@ export function capture(view: EditorView, app: App, store: PreferencesStore): Ca
   if (endLine.number - startLine.number + 1 > MAX_LINES) return blocked({ kind: 'tooManyLines' });
 
   const lines: LineSegment[] = [];
-  if (startLine.number === endLine.number) {
+  const multiLine = startLine.number !== endLine.number;
+  if (!multiLine) {
     if (startLine.length > MAX_SOURCE) return blocked({ kind: 'tooLong', stage: 'line' });
     const syntax = inspectSyntax(state, selection.from, selection.to);
     if (syntax !== 'clear') return blocked({ kind: syntax === 'pending' ? 'syntaxPending' : 'protectedSyntax' });
@@ -85,6 +99,10 @@ export function capture(view: EditorView, app: App, store: PreferencesStore): Ca
     const to = Math.min(selection.to, startLine.to) - base;
     const located = locateFragment(source, from, to);
     if (!located) return blocked({ kind: 'unsupportedFragment' });
+    if (located.from !== from || located.to !== to) {
+      const expanded = inspectSyntax(state, base + located.from, base + located.to);
+      if (expanded !== 'clear') return blocked({ kind: expanded === 'pending' ? 'syntaxPending' : 'protectedSyntax' });
+    }
     lines.push({ lineFrom: startLine.from, base, source, lineLength: startLine.length, located });
   } else {
     if (!syntaxTreeAvailable(state, selection.to)) ensureSyntaxTree(state, selection.to, SELECTION_SYNTAX_ENSURE_MS);
@@ -110,7 +128,7 @@ export function capture(view: EditorView, app: App, store: PreferencesStore): Ca
     if (!lines.length) return blocked({ kind: 'emptySelection' });
   }
 
-  return { kind: 'ready', snapshot: { file: info.file, path: info.file.path, revision: state.field(revisionField), anchor: selection.anchor, head: selection.head, selectionLength, lines } };
+  return { kind: 'ready', snapshot: { file: info.file, path: info.file.path, revision: state.field(revisionField), anchor: selection.anchor, head: selection.head, selectionLength, multiLine, lines } };
 }
 
 export function matchesSnapshot(view: EditorView, snapshot: SelectionSnapshot): boolean {

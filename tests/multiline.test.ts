@@ -15,7 +15,7 @@ function segments(text: string): LineSegment[] {
 
 function render(text: string, action: 'bold' | 'italic' | 'strike' | 'highlight'): string {
   const lines = segments(text);
-  const result = planFormat(lines, action);
+  const result = planFormat(lines, action, { anchor: 0, head: text.length });
   if (result.kind === 'noop') return text;
   if (result.kind !== 'edit') throw Error(`Unexpected ${result.reason}`);
   let next = text;
@@ -34,23 +34,23 @@ describe('multi-line formatting plan', () => {
   });
   it('keeps blank lines and only changes segments that lack the mark', () => {
     expect(render('甲\n\n乙', 'bold')).toBe('**甲**\n\n**乙**');
-    const partial = planFormat(segments('**甲**\n乙\n**丙**'), 'bold');
+    const partial = planFormat(segments('**甲**\n乙\n**丙**'), 'bold', { anchor: 0, head: 13 });
     if (partial.kind !== 'edit') throw Error('Expected plan');
     expect(partial.plan.changes).toHaveLength(1);
     expect(render('**甲**\n乙\n**丙**', 'bold')).toBe('**甲**\n**乙**\n**丙**');
     expect(render('**甲**\n**乙**\n**丙**', 'bold')).toBe('甲\n乙\n丙');
   });
   it('maps the resulting selection over the formatted content', () => {
-    const result = planFormat(segments('甲\n乙'), 'bold');
+    const result = planFormat(segments('甲\n乙'), 'bold', { anchor: 0, head: 3 });
     if (result.kind !== 'edit') throw Error('Expected plan');
     expect(result.plan.selection).toEqual({ anchor: 0, head: 11 });
-    const single = planFormat(segments('word'), 'bold');
+    const single = planFormat(segments('word'), 'bold', null);
     if (single.kind !== 'edit') throw Error('Expected single-line plan');
     expect(single.plan.selection).toEqual({ anchor: 2, head: 6 });
   });
   it('reports an empty plan as a no-op and over-budget fragments as too long', () => {
-    expect(planFormat([], 'bold')).toEqual({ kind: 'noop' });
+    expect(planFormat([], 'bold', null)).toEqual({ kind: 'noop' });
     const long = 'a'.repeat(MAX_SOURCE - 3);
-    expect(planFormat(segments(long), 'bold')).toEqual({ kind: 'unavailable', reason: 'tooLong' });
+    expect(planFormat(segments(long), 'bold', null)).toEqual({ kind: 'unavailable', reason: 'tooLong' });
   });
 });

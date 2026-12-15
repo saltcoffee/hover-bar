@@ -2,6 +2,15 @@
 
 Notable changes to Hover Bar, grouped by release.
 
+## 1.2.0 — 2026-12-15
+
+### Fixed
+
+- Protect Obsidian block IDs from edits while allowing formatting up to the space before an ID.
+- Keep ordinary punctuation, entities, and existing escapes intact when toggling basic formatting. Preserve the selection around parenthesized content so the same button can remove the formatting.
+- Check formatting boundaries and actual line lengths before enabling a command. Explain unsafe changes without writing to the note.
+- Keep blank lines and selection direction through multi-line edits, including selections with only one non-empty line.
+
 ## 1.1.2 — 2026-12-01
 
 ### Changed
